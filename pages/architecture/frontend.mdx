@@ -1,0 +1,44 @@
+# Frontend Architecture
+
+The Web UI (`kubesteward-ui`) is a Single Page Application (SPA) designed for monitoring and auditing.
+
+## Tech Stack
+*   **Framework:** React 18 + Vite.
+*   **State:** TanStack Query (React Query) for server state.
+*   **Styling:** Mantine (Component Library) + Tailwind CSS.
+*   **Terminal:** Xterm.js for high-fidelity rendering.
+
+## Key Features
+
+### Session Player
+The player replaying a session is not a video player. It is a **terminal emulator**.
+1.  Fetches the recorded "stream" of output bytes from the API.
+2.  Feeds these bytes into an invisible `xterm.js` instance.
+3.  Snapshots the state or plays it back in real-time.
+*This ensures that text selection, resizing, and colors work exactly as they did in the original session.*
+
+### Login Flow (Login Code)
+Since the backend uses mTLS for the CLI, the browser cannot easily authenticate the same way.
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant CLI as kubectl steward web
+    participant API as APIService
+    participant Browser
+    participant UI as Web UI
+    participant REST as REST Server
+
+    User->>CLI: Run Command
+    CLI->>API: Request Login Code (mTLS)
+    API-->>CLI: Return {Code, APIUrl}
+    CLI->>Browser: Open URL?code=...
+    Browser->>UI: Load Page
+    UI->>REST: Exchange Code for Token
+    REST-->>UI: Session JWT
+```
+
+1.  User runs `kubectl steward web` -> Backend generates a random code (TTL 5m).
+2.  User clicks link -> Browser goes to `/login?code=XYZ`.
+3.  Frontend exchanges `XYZ` for a JWT-like session token.
+4.  Frontend uses this token for WebSocket connections.

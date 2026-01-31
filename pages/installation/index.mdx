@@ -1,0 +1,84 @@
+# Getting Started
+
+This guide will help you install KubeSteward and establish your first secure session.
+
+## Prerequisites
+
+- **Kubernetes Cluster**: Version 1.24+ (Kind, GKE, EKS, AKS, etc.)
+- **kubectl**: Installed and configured.
+- **Helm**: Version 3+ (for server installation).
+
+## 1. Install the CLI Plugin
+
+The `kubectl-steward` plugin handles authentication and secure tunneling.
+
+### Manual Installation (Recommended)
+
+1.  Download the latest binary for your OS/Arch from the [GitHub Releases](https://github.com/ygelfand/kubesteward/releases) page.
+2.  Make it executable and move it to your PATH.
+
+**macOS / Linux:**
+```bash
+# Example for macOS (ARM64)
+curl -LO https://github.com/ygelfand/kubesteward/releases/latest/download/kubectl-steward_darwin_arm64
+
+# Make executable
+chmod +x kubectl-steward_darwin_arm64
+
+# Move to path as kubectl-steward
+sudo mv kubectl-steward_darwin_arm64 /usr/local/bin/kubectl-steward
+```
+
+**Verify installation:**
+```bash
+kubectl steward version
+```
+
+### Package Managers (Coming Soon)
+Support for `brew`, `krew`, and `apt` is planned for a future release.
+
+## 2. Install the Server (Helm)
+
+Deploy the KubeSteward control plane to your cluster.
+
+```bash
+helm repo add kubesteward https://charts.kubesteward.com
+helm repo update
+helm install kubesteward kubesteward/kubesteward -n kubesteward-system --create-namespace
+```
+
+Wait for the pods to be ready:
+```bash
+kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=kubesteward -n kubesteward-system
+```
+
+## 3. Create a Target
+
+Define a destination you want to access. Let's create an ephemeral debug terminal.
+
+```yaml filename="debug-target.yaml"
+apiVersion: v1alpha1.kubesteward.io/v1alpha1
+kind: TerminalTarget
+metadata:
+  name: debug-ubuntu
+  namespace: default
+spec:
+  mode: spawn
+  image: ubuntu:latest
+  command: ["/bin/bash"]
+```
+
+Apply it:
+```bash
+kubectl apply -f debug-target.yaml
+```
+
+## 4. Connect
+
+Start a session using the CLI.
+
+```bash
+kubectl steward terminal connect debug-ubuntu
+```
+
+You should now be inside a secure, audited Ubuntu container!

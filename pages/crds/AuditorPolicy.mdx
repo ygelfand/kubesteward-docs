@@ -1,0 +1,85 @@
+# AuditorPolicy (`ap`)
+
+The `AuditorPolicy` CRD controls "Who can watch whom." It grants permissions to view live sessions, replay past sessions, and approve restricted actions.
+
+**Note:** `AuditorPolicy` is a **Cluster-scoped** resource.
+
+## Reference YAML
+
+This example shows all available configuration options based on the v1alpha1 API.
+
+```yaml
+apiVersion: v1alpha1.kubesteward.io/v1alpha1
+kind: AuditorPolicy
+metadata:
+  name: global-security-team
+  # No namespace (Cluster-scoped)
+spec:
+  # --- Subjects (Who) ---
+  # List of users, groups, or service accounts
+  subjects:
+    - kind: Group
+      name: system:masters
+    - kind: User
+      name: auditor@example.com
+
+  # --- Rules (What) ---
+  rules:
+    # Rule 1: Full access to PROD namespaces
+    - namespaces: ["prod-*", "kube-system"]
+      
+      # Terminal Permissions
+      terminal:
+        enabled: true
+        canAttach: true   # View live sessions
+        canApprove: false # Not applicable for terminals yet
+        
+      # SQL Permissions
+      sql:
+        enabled: true
+        canAttach: true   # View live queries
+        canApprove: true  # Approve paused queries (Human-in-the-loop)
+
+    # Rule 2: Read-only access to DEV namespaces
+    - namespaces: ["dev-*"]
+      terminal:
+        enabled: true
+        canAttach: true
+        canApprove: false
+      sql:
+        enabled: true
+        canAttach: false # Only see logs, no live attach
+        canApprove: false
+```
+
+## Field Reference
+
+### Subjects
+
+Defines the actors receiving the permissions. Matches standard Kubernetes RBAC subjects.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `kind` | `string` | `User`, `Group`, or `ServiceAccount`. |
+| `name` | `string` | The name of the subject. |
+| `namespace`| `string` | Required only if `kind` is `ServiceAccount`. |
+
+### Rules
+
+A list of policy rules. Each rule defines a set of namespaces and the permissions within them.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `namespaces` | `[]string` | Target namespaces. Supports wildcards (e.g., `prod-*`, `*`). |
+| `terminal` | `AuditorConfig` | Configuration for terminal session access. |
+| `sql` | `AuditorConfig` | Configuration for database session access. |
+
+### AuditorConfig
+
+Permissions object used for both `terminal` and `sql` settings.
+
+| Field | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `enabled` | `bool` | `true` | Grants basic read access (list sessions, view metadata). |
+| `canAttach` | `bool` | `true` | Allows joining a live session to view output in real-time. |
+| `canApprove` | `bool` | `false` | Allows approving restricted actions (e.g., SQL queries paused by a policy). |

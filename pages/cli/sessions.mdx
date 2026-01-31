@@ -1,0 +1,61 @@
+# Session Management
+
+Manage active and historical sessions. KubeSteward records every session, allowing for deep introspection.
+
+## `sessions ls`
+
+List sessions.
+
+```bash
+kubectl steward sessions ls [flags]
+```
+
+### Flags
+| Flag | Description |
+| :--- | :--- |
+| `-u, --user <name>` | Filter by user (email or subject name). |
+| `-p, --phase <phase>` | Filter by phase: `active`, `completed`, `terminated`, `error`. |
+| `-l, --limit <n>` | Limit number of results (default: 50). |
+
+---
+
+## `sessions get` (Replay)
+
+View details and logs for a specific session ID.
+*   **Active Sessions:** Watch the live feed.
+*   **Completed Sessions:** Replay the recording.
+
+This command launches an interactive TUI player.
+
+```bash
+kubectl steward sessions get <session-id>
+```
+
+**Player Controls:**
+- `↑` / `↓`: Scroll logs line-by-line.
+- `PgUp` / `PgDn`: Scroll pages.
+- `n`: Jump to next executed command/query.
+- `p`: Jump to previous command/query.
+- `q`: Quit.
+
+---
+
+## `sessions join`
+
+Join an **active** terminal session in real-time.
+*   This creates a shared terminal experience (like `tmux` or `screen`).
+*   Both users can type (if permissions allow).
+
+```bash
+kubectl steward sessions join <session-id>
+```
+
+---
+
+## `sessions terminate`
+
+Forcefully disconnect an active session.
+
+```bash
+kubectl steward sessions terminate <session-id>
+```

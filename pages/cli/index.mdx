@@ -1,0 +1,28 @@
+# CLI Reference (`kubectl steward`)
+
+The `kubectl steward` plugin is your primary tool for accessing secure infrastructure.
+
+## Installation
+
+See [Installation Guide](/installation) for full instructions.
+
+### Quick Install (Manual)
+Download from [Releases](https://github.com/ygelfand/kubesteward/releases), `chmod +x`, and move to `$PATH`.
+
+## Command Groups
+
+| Command Group | Description |
+| :--- | :--- |
+| **[terminal](/cli/terminal)** | Connect to pods, spawn debug containers, and list targets. |
+| **[sql](/cli/sql)** | Connect to databases via local proxy or auto-configured client. |
+| **[sessions](/cli/sessions)** | View logs, replay history, join live sessions, or kill connections. |
+| **[ui / web](/cli/misc)** | Launch the TUI dashboard or authenticate with the Web UI. |
+
+## Global Flags
+
+The CLI accepts all standard `kubectl` flags:
+
+- `--kubeconfig`: Path to kubeconfig file.
+- `--context`: Kubernetes context to use.
+- `-n, --namespace`: Default namespace for commands.
+- `-v, --verbose`: Enable debug logging.

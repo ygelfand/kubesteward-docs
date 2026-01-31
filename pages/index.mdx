@@ -1,0 +1,27 @@
+import { Hero } from '../components/Hero'
+import { Cards, Card } from 'nextra/components'
+
+<Hero />
+
+**KubeSteward** redefines how teams access their infrastructure. It replaces long-lived credentials and VPNs with a unified control plane for terminal sessions and SQL queries.
+
+## Key Capabilities
+
+<Cards>
+  <Card title="🔒 Zero-Trust Access" href="/installation">
+    No more shared kubeconfigs. Access is granted via RBAC and ephemeral tokens.
+  </Card>
+  <Card title="📹 Granular Auditing" href="/cli/sessions">
+    Record every keystroke and SQL query. Replay sessions like a movie.
+  </Card>
+  <Card title="🛡️ Policy Enforcement" href="/crds">
+    Define exactly where users connect and what queries they can run.
+  </Card>
+  <Card title="👀 Live Collaboration" href="/cli/sessions#sessions-join">
+    Watch sessions in real-time. Use Human-in-the-loop policies for approval.
+  </Card>
+</Cards>
+
+## Why KubeSteward?
+
+Traditional access methods often rely on distributing raw cluster credentials or broad VPN access. KubeSteward acts as a **Layer 7 Proxy**, intercepting traffic at the protocol level (SSH/SQL) to enforce fine-grained security policies and log every action before it hits your infrastructure.

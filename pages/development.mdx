@@ -1,0 +1,71 @@
+# Development Workflow
+
+## Prerequisites
+
+- Go 1.25+
+- Node.js & npm
+- Docker
+- Kind (Kubernetes in Docker) for local testing.
+
+## Backend (`/kubesteward`)
+
+The backend runs as a dual-server process:
+1.  **APIService (:8443):** Handles mTLS traffic from the Kubernetes API Aggregator (`kubectl steward`).
+2.  **REST Server (:8090):** Handles HTTP/WebSocket traffic from the Web UI.
+
+### Run Local Dev Environment
+```bash
+# Sets up Kind cluster, installs CRDs, and generates certs
+make test-cluster-up
+
+# Runs the API server locally, connected to the Kind cluster
+make dev
+```
+
+## CLI (`/kubesteward-cli`)
+
+The CLI is a `kubectl` plugin.
+
+```bash
+# Build the binary
+make build
+
+# Install locally (add to PATH)
+sudo cp bin/kubectl-steward /usr/local/bin/
+```
+
+## Frontend (`/kubesteward-ui`)
+
+The Web UI is a React application (Vite + Mantine).
+
+```bash
+# Install dependencies
+npm install
+
+# Start the dev server (Port 53000)
+npm run dev
+```
+
+### Connecting UI to Backend
+You do **not** need to manually configure proxies. The connection is dynamic:
+
+1.  Keep the backend running (`make dev`).
+2.  Run the CLI web command:
+    ```bash
+    kubectl steward web --url http://localhost:53000
+    ```
+3.  The CLI will:
+    *   Authenticate with the APIService.
+    *   Obtain a one-time Login Code.
+    *   Open your browser to `http://localhost:53000/login?code=...&apiUrl=http://localhost:8090`.
+4.  The UI reads the `apiUrl` parameter and connects directly to the backend.
+
+## Documentation (`/kubesteward-docs`)
+
+```bash
+# Install dependencies
+npm install
+
+# Run local server
+npm run dev
+```

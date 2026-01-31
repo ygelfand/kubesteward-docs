@@ -1,0 +1,87 @@
+import { Cards, Card } from 'nextra/components'
+
+# System Architecture
+
+KubeSteward is designed as a **Kubernetes-native Access Gateway**. It sits between your users and your infrastructure, intercepting specific protocols (Shell/SQL) to enforce policy and record activity.
+
+## High-Level Overview
+
+```mermaid
+graph TD
+    subgraph "Client Side"
+        User[User / Developer]
+        CLI[kubectl steward]
+        Browser[Web Dashboard]
+        
+        User -->|Run| CLI
+        User -->|View| Browser
+    end
+
+    subgraph "Kubernetes Cluster"
+        K8s[K8s API Server]
+        
+        subgraph "KubeSteward Namespace"
+            APIService["API Service\n(Core)"]
+            REST["REST Server\n(Core)"]
+            Hub[Session Hub]
+            AuditDB[("Audit DB\n(SQLite / Postgres)")]
+        end
+        
+        subgraph "Target Infrastructure"
+            Pods[Application Pods]
+            InternalDB[("Internal DB\n(MySQL / Postgres)")]
+            ExternalDB[("External DB\n(RDS / Cloud SQL)")]
+        end
+    end
+
+    %% Connections
+    CLI -->|mTLS| K8s
+    K8s -->|Aggregation| APIService
+    Browser -->|HTTPS/WS| REST
+    
+    APIService <--> Hub
+    REST <--> Hub
+    Hub --> AuditDB
+    Hub --> Pods
+    Hub --> InternalDB
+    Hub --> ExternalDB
+
+    %% Styling
+    classDef user fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#01579b;
+    classDef core fill:#e0f2f1,stroke:#004d40,stroke-width:2px,color:#004d40;
+    classDef target fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#e65100;
+    classDef k8s fill:#f3e5f5,stroke:#7c3aed,stroke-width:2px,color:#7c3aed;
+    classDef audit fill:#fce4ec,stroke:#880e4f,stroke-width:2px,color:#880e4f;
+
+    class User,CLI,Browser user;
+    class APIService,REST,Hub core;
+    class InternalDB,ExternalDB,Pods target;
+    class AuditDB audit;
+    class K8s k8s;
+```
+
+## Core Components
+
+<Cards>
+  <Card title="Backend (Core)" href="/architecture/backend">
+    The dual-server brain. Handles APIService requests, SQL parsing, and session recording.
+  </Card>
+  <Card title="CLI Plugin" href="/architecture/cli">
+    The `kubectl` plugin. Handles local port forwarding, TUI rendering, and authentication.
+  </Card>
+  <Card title="Frontend (UI)" href="/architecture/frontend">
+    React-based dashboard for live monitoring and session replay.
+  </Card>
+  <Card title="Security Model" href="/architecture/security">
+    Deep dive into Zero Trust, RBAC, and the "Safe by Default" philosophy.
+  </Card>
+</Cards>
+
+## Design Principles
+
+1.  **Kubernetes Native:** Uses CRDs (`TerminalTarget`, `SQLTarget`) for configuration. No sidecars required.
+2.  **Zero Trust:** No long-lived credentials. Access is granted via ephemeral tokens and RBAC.
+3.  **Fail Safe:** If the policy engine cannot parse a query or validate a request, it is blocked.
+4.  **Auditable by Design:** The system is built around the concept that *every* byte of I/O must be recorded.
+
+```

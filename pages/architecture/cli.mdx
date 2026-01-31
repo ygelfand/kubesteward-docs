@@ -1,0 +1,51 @@
+# CLI Architecture
+
+The `kubectl steward` CLI is built with **Cobra** and **Bubble Tea** (Go).
+
+## Plugin Mechanism
+It installs as a standalone binary named `kubectl-steward`. When you run `kubectl steward`, `kubectl` finds this binary in your PATH and executes it, passing the global flags/context.
+
+## Connectivity Flow
+
+### Terminal Connect
+1.  CLI authenticates via standard `kubeconfig`.
+2.  CLI sends a request to the APIService: `POST /apis/proxy.kubesteward.io/v1alpha1/namespaces/.../terminals/.../connect`.
+3.  Connection upgrades to a WebSocket.
+4.  CLI puts the local terminal into raw mode.
+5.  All keystrokes are streamed to the backend; all output is rendered locally.
+
+### SQL Connect
+1.  CLI finds a free local port (or uses `--port`).
+2.  Starts a local TCP listener.
+3.  When a client connects to this port, the CLI opens a WebSocket tunnel to the APIService.
+4.  Raw TCP packets are streamed over the WebSocket.
+
+```mermaid
+sequenceDiagram
+    participant App as SQL Client (psql)
+    participant CLI as kubectl steward
+    participant API as KubeSteward API
+    participant DB as Backend DB
+
+    Note over CLI: Listen :5432
+    App->>CLI: TCP Connect
+    CLI->>API: WebSocket Upgrade (mTLS)
+    activate API
+    API->>DB: TCP Connect
+    activate DB
+    Note over App,DB: Bidirectional Stream
+    App->>CLI: SQL Query
+    CLI->>API: Encapsulated Packet
+    API->>API: Firewall Check
+    API->>DB: Raw SQL
+    DB-->>API: Result Rows
+    API-->>CLI: Result
+    CLI-->>App: Result
+    deactivate DB
+    deactivate API
+```
+
+## TUI (Terminal UI)
+The interactive dashboard (`kubectl steward ui`) is a full-screen application built with Bubble Tea.
+*   **State Management:** Uses a simplified Elm architecture (Model-Update-View).
+*   **Rendering:** Renders tables, lists, and logs directly to the terminal buffer.

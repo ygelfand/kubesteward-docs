@@ -1,0 +1,22 @@
+# Custom Resource Definitions
+
+KubeSteward relies on three core Custom Resource Definitions (CRDs) to manage access and auditing.
+
+## Resource Overview
+
+| Kind | Short Name | Description |
+| :--- | :--- | :--- |
+| **[TerminalTarget](/crds/TerminalTarget)** | `tt` | Defines a destination for a shell session (e.g., a specific pod, or a new ephemeral container). |
+| **[SQLTarget](/crds/SQLTarget)** | `st` | Defines a database connection and the SQL firewall rules applied to it. |
+| **[AuditorPolicy](/crds/AuditorPolicy)** | `ap` | Grants permissions to users or groups to view/replay sessions and approve sensitive actions. |
+
+## Usage
+These resources are standard Kubernetes objects. You manage them using `kubectl apply`, `kubectl get`, and `kubectl delete`.
+
+```bash
+# List all terminal targets
+kubectl get terminaltargets
+
+# Describe a specific target to see its status and active sessions
+kubectl describe tt my-debug-target
+```

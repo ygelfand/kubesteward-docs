@@ -1,0 +1,117 @@
+# TerminalTarget (`tt`)
+
+A `TerminalTarget` defines a specific context for a shell session. It controls *where* the user lands and *what* they can do.
+
+## Reference YAML
+
+This example shows all available configuration options based on the v1alpha1 API.
+
+```yaml
+apiVersion: v1alpha1.kubesteward.io/v1alpha1
+kind: TerminalTarget
+metadata:
+  name: full-example
+  namespace: default
+spec:
+  # --- Access Control ---
+  # List of users/groups allowed to access this target
+  subjects:
+    - kind: User
+      name: alice@example.com
+    - kind: Group
+      name: developers
+
+  # --- Connection Type ---
+  # One of: 'spawn', 'exec', 'ephemeral'
+  type: spawn
+
+  # --- Spawn Configuration (Used when type=spawn) ---
+  spawn:
+    image: ubuntu:latest
+    command: ["/bin/bash"]
+    args: ["-c", "echo 'Hello'; exec bash"]
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+    serviceAccountName: default
+    terminateOnDisconnect: true # Delete pod when session ends
+
+  # --- Pod Selection (Used when type=exec or type=ephemeral) ---
+  podSelector:
+    # Select by name
+    podName: my-backend-pod
+    
+    # OR Select by labels (overrides podName)
+    matchLabels:
+      app: backend
+    
+    # Strategy when multiple pods match: 'first', 'random', 'round-robin', 'interactive'
+    selectionStrategy: random
+
+    # Namespace (defaults to target's namespace)
+    namespace: default
+
+    # Container to exec into (for type=exec)
+    container: main-app
+
+    # Ephemeral container config (for type=ephemeral)
+    ephemeralImage: nicolaka/netshoot
+    ephemeralCommand: ["/bin/zsh"]
+
+  # --- Session Policy ---
+  maxDuration: 2h
+  idleTimeout: 30m
+
+  # --- Auditing ---
+  recordSession: true   # Record input/output
+  recordCommands: true  # Record executed commands (if shell integration active)
+  
+  # Inject shell hooks for advanced auditing
+  shellIntegration:
+    enabled: true
+```
+
+## Field Reference
+
+### Core Specification
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `type` | `string` | **Yes** | The operation mode. <br/>`spawn`: Create a new isolated pod.<br/>`exec`: Connect to an existing container.<br/>`ephemeral`: Attach a debug container to an existing pod. |
+| `subjects` | `[]Subject` | **Yes** | RBAC subjects (User/Group/ServiceAccount) allowed to use this target. |
+
+### Spawn Configuration (`spawn`)
+
+Only used when `type` is `spawn`.
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `image` | `string` | **Yes** | Container image. |
+| `command` | `[]string` | No | Startup command. |
+| `resources` | `ResourceRequirements` | No | CPU/Memory limits. |
+| `serviceAccountName` | `string` | No | Service Account for the pod. |
+| `terminateOnDisconnect` | `bool` | No | Delete pod on exit (default: `true`). |
+
+### Pod Selector (`podSelector`)
+
+Used when `type` is `exec` or `ephemeral`.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `podName` | `string` | Exact pod name. |
+| `matchLabels` | `map[string]string` | Select pods by label. |
+| `matchNames` | `string` | Glob pattern for names (e.g., `worker-*`). |
+| `selectionStrategy` | `enum` | How to choose if multiple pods match: `first`, `random`, `round-robin`, `interactive`. |
+| `container` | `string` | Target container name (for `exec`). |
+| `ephemeralImage` | `string` | Image for the debug container (for `ephemeral`). |
+
+### Policy & Limits
+
+| Field | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `maxDuration` | `Duration` | - | Max session length. |
+| `idleTimeout` | `Duration` | - | Max idle time. |
+| `recordSession` | `bool` | `true` | Record terminal I/O. |
+| `recordCommands` | `bool` | `true` | Record parsed commands. |
+| `shellIntegration.enabled` | `bool` | `false` | Inject audit hooks into the shell. |

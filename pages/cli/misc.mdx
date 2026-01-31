@@ -1,0 +1,33 @@
+# Dashboard & Web
+
+## `ui` (TUI Dashboard)
+
+Launches the full Terminal User Interface (TUI) dashboard.
+
+```bash
+kubectl steward ui
+```
+
+This acts as an interactive "home screen" for the CLI, allowing you to:
+- Browse Terminal and SQL targets.
+- See who is currently connected (`Active Sessions`).
+- Connect to targets by pressing `Enter`.
+- Inspect logs.
+
+---
+
+## `web` (Browser Auth)
+
+Helper command to authenticate with the KubeSteward Web UI.
+
+Since the Web UI requires a secure, short-lived token to connect to the backend (via WebSocket), the CLI generates this token ("Login Code") for you using your Kubernetes credentials.
+
+```bash
+kubectl steward web --url <web-ui-url>
+```
+
+**What happens:**
+1.  CLI authenticates to KubeSteward API.
+2.  Requests a one-time Login Code.
+3.  Opens your default browser to `<web-ui-url>/login?code=...`.
+4.  The Web UI exchanges the code for a session token.

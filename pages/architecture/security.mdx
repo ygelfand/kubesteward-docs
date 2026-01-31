@@ -1,0 +1,43 @@
+# Security Model
+
+KubeSteward operates on a **"Trust but Verify"** (and mostly don't trust) model.
+
+## 1. Zero Trust Access
+*   **No Long-Lived Creds:** Users never see the actual database password or SSH key.
+*   **Ephemeral Access:** Access is granted for the duration of the session only.
+*   **Least Privilege:** Users are granted access to *Targets*, not generic network segments.
+
+## 2. Authentication Layers
+*   **Control Plane (CLI):** Authenticated via Kubernetes (OIDC, x509, Cloud IAM). The backend trusts the `X-Remote-User` header provided by the Kubernetes Aggregation Layer (which validates the client cert).
+*   **Data Plane (SQL):** The backend holds the `Secret` for the database. It authenticates to the DB on behalf of the user.
+
+## 3. The "Safe by Default" Parser
+The SQL firewall uses a **Fail-Closed** logic.
+
+```mermaid
+graph TD
+    Start[SQL Query Received] --> Parse{Can Parse?}
+    Parse -->|No| Block[BLOCK - Blocked for Safety]
+    Parse -->|Yes| Deny{Match Deny?}
+    Deny -->|Yes| Block
+    Deny -->|No| Appr{Match Approval?}
+    Appr -->|Yes| Pause[PAUSE - Wait for Auditor]
+    Appr -->|No| Allow[ALLOW]
+
+    classDef pass fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#166534;
+    classDef fail fill:#fee2e2,stroke:#991b1b,stroke-width:2px,color:#991b1b;
+    classDef warn fill:#fef9c3,stroke:#854d0e,stroke-width:2px,color:#854d0e;
+
+    class Allow pass;
+    class Block fail;
+    class Pause warn;
+```
+
+*   **Parse:** Try to understand the query.
+*   **Fail?** If the parser fails (invalid SQL, unknown dialect features), the query is **BLOCKED**.
+*   **Match:** If parsed, check against Allow/Deny rules.
+*   **Default:** If no rules match, the action defaults to ALLOW (unless an explicit "Allow Only" whitelist is configured).
+
+## 4. Audit Chain of Custody
+*   **Immutability:** Audit logs should ideally be shipped to an external immutable store (S3, Splunk).
+*   **Completeness:** We record the *raw wire protocol* where possible, ensuring that even obfuscated attacks are captured in their raw form.

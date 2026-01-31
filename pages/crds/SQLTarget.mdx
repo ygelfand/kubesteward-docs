@@ -1,0 +1,131 @@
+# SQLTarget (`st`)
+
+An `SQLTarget` defines a secure gateway to a database. It handles authentication (so users don't see the password) and acts as a Layer 7 SQL firewall.
+
+## Reference YAML
+
+This example shows all available configuration options based on the v1alpha1 API.
+
+```yaml
+apiVersion: v1alpha1.kubesteward.io/v1alpha1
+kind: SQLTarget
+metadata:
+  name: prod-db-full
+  namespace: default
+spec:
+  # --- Access Control ---
+  # List of users/groups allowed to connect to this target
+  subjects:
+    - kind: User
+      name: alice@example.com
+    - kind: Group
+      name: developers
+
+  # --- Connection Details ---
+  connection:
+    # Database type: 'postgresql', 'mysql', 'mariadb', 'sqlserver'
+    type: postgresql
+    
+    # Hostname or IP of the database service
+    host: postgres-prod.default.svc.cluster.local
+    
+    # Port number
+    port: 5432
+    
+    # Name of the specific database to connect to
+    database: application_db
+
+    # SSL Mode: disable, allow, prefer, require, verify-ca, verify-full
+    sslMode: require
+
+    # Credentials Reference (Secret)
+    credentialsSecretRef:
+      name: db-creds-secret
+      namespace: default # Optional if same namespace
+
+  # --- Session Policy ---
+  # Maximum duration of the session
+  maxDuration: 2h
+  
+  # Idle timeout before disconnect
+  idleTimeout: 30m
+
+  # --- Auditing & Privacy ---
+  # Log the SQL query text (Default: true)
+  recordQueries: true
+  
+  # Log the result rows returned (CAUTION: May contain PII) (Default: false)
+  recordResults: false
+
+  # --- Firewall Rules ---
+  
+  # 1. Deny Rules: Explicitly block these patterns
+  denyRules:
+    - statementTypes: ["DROP", "TRUNCATE", "DELETE"]
+      tables: ["users", "billing_.*"]
+    - queryPatterns: [".*internal_procedure.*"]
+
+  # 2. Approval Rules: Pause execution until approved by an auditor
+  approvalRules:
+    - statementTypes: ["UPDATE"]
+      tables: ["system_config"]
+
+  # 3. Allow Rules: If specified, ONLY matching queries are allowed (Whitelist mode)
+  # If empty, all queries not denied/paused are allowed.
+  allowRules: []
+
+  # --- Safety Nets ---
+  # Allow queries that the parser cannot understand (Type=UNKNOWN)? (Default: false)
+  allowUnknownStatements: false
+  
+  # Allow queries that fail parsing completely (Invalid Syntax)? (Default: false)
+  allowUnsafeInvalidStatements: false
+```
+
+## Field Reference
+
+### Connection Configuration (`connection`)
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `type` | `string` | **Yes** | Database type. (`postgresql`, `mysql`, `mariadb`, `sqlserver`). |
+| `host` | `string` | **Yes** | Database hostname. |
+| `port` | `int` | **Yes** | Database port. |
+| `database` | `string` | **Yes** | Target database name. |
+| `credentialsSecretRef` | `SecretReference` | **Yes** | Reference to a Secret containing `username` and `password` keys. |
+| `sslMode` | `string` | No | SSL enforcement level (`require`, `verify-full`, etc.). Default: `prefer`. |
+| `parameters` | `map[string]string` | No | Additional connection parameters. |
+
+### Access Control (`subjects`)
+
+Defines who can initiate connections to this target.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `kind` | `string` | `User`, `Group`, or `ServiceAccount`. |
+| `name` | `string` | The name of the subject. |
+| `namespace` | `string` | Namespace (for ServiceAccounts). |
+
+### Policy Rules
+
+Rules are defined in three separate lists: `denyRules`, `approvalRules`, and `allowRules`.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `statementTypes` | `[]string` | SQL verbs (e.g., `SELECT`, `DROP`, `BEGIN`). See list below. |
+| `tables` | `[]string` | Regex list of table names. |
+| `columns` | `[]string` | Regex list of column names. |
+| `functions` | `[]string` | Regex list of function names. |
+| `queryPatterns` | `[]string` | Regex matching the raw query string. |
+
+**Common Statement Types:**
+`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `create`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `BEGIN`, `COMMIT`, `ROLLBACK`.
+
+### Auditing & Safety
+
+| Field | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `recordQueries` | `bool` | `true` | Log the query text. |
+| `recordResults` | `bool` | `false` | Log the returned data. |
+| `allowUnknownStatements` | `bool` | `false` | Allow queries the parser classifies as UNKNOWN. |
+| `allowUnsafeInvalidStatements` | `bool` | `false` | Allow queries that fail parsing (e.g., syntax errors). |

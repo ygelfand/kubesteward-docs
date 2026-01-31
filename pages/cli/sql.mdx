@@ -1,0 +1,46 @@
+# SQL Management
+
+Commands for managing database access.
+
+## `sql connect`
+
+The "easy mode" for databases. It performs three steps:
+1.  Starts a secure local proxy (random port).
+2.  Detects your database type (`postgres` or `mysql`).
+3.  Launches your local client (`psql` or `mysql`) connected to that proxy.
+
+```bash
+kubectl steward sql connect <target-name> [flags]
+```
+
+### Flags
+| Flag | Description |
+| :--- | :--- |
+| `-p, --port` | Bind to a specific local port instead of a random one. |
+
+---
+
+## `sql proxy`
+
+Starts *only* the local TCP proxy. Use this if you want to connect with a GUI tool (DataGrip, TablePlus, DBeaver).
+
+```bash
+kubectl steward sql proxy <target-name> [flags]
+```
+
+**Example Output:**
+```text
+Starting SQL proxy for: prod-db
+Database: postgresql://127.0.0.1:54323/app_db
+```
+*Copy the host/port above into your GUI tool.*
+
+---
+
+## `sql ls`
+
+List available SQL targets your user has access to.
+
+```bash
+kubectl steward sql ls [flags]
+```

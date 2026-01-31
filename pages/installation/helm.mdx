@@ -1,0 +1,44 @@
+# Helm Chart Configuration
+
+The KubeSteward Helm chart deploys the core API server, controller, and UI.
+
+## Installation
+
+```bash
+helm install kubesteward kubesteward/kubesteward -n kubesteward-system
+```
+
+## Configuration Values
+
+### Core Components
+
+| Key | Default | Description |
+| :--- | :--- | :--- |
+| `replicaCount` | `1` | Number of controller replicas. |
+| `image.repository` | `kubesteward/apiserver` | Backend image. |
+| `image.tag` | `latest` | Backend version. |
+
+### UI Configuration
+
+| Key | Default | Description |
+| :--- | :--- | :--- |
+| `ui.enabled` | `true` | Deploy the Web UI. |
+| `ui.service.type` | `ClusterIP` | Service type for the UI (LoadBalancer, NodePort). |
+| `ui.ingress.enabled` | `false` | Create an Ingress for the UI. |
+
+### Database (Audit Storage)
+
+By default, KubeSteward uses an embedded SQLite database for easy testing. For production, configure an external PostgreSQL.
+
+```yaml
+database:
+  type: postgres
+  connectionString: "postgres://user:pass@host:5432/kubesteward"
+```
+
+### Advanced Security
+
+| Key | Description |
+| :--- | :--- |
+| `tls.generateSelfSigned` | If true, generates certs on install. Set false to bring your own. |
+| `apiService.group` | The API group name (default: `proxy.kubesteward.io`). |

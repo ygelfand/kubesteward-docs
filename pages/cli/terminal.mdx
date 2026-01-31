@@ -1,0 +1,33 @@
+# Terminal Management
+
+Commands for managing secure shell access.
+
+## `terminal connect`
+
+Connect to a specific target. This upgrades the connection to a WebSocket and streams your local terminal input/output.
+
+```bash
+kubectl steward terminal connect <target-name> [flags]
+```
+
+### Flags
+| Flag | Description |
+| :--- | :--- |
+| `-n, --namespace` | Namespace of the target (defaults to current context). |
+| `--pod <name>` | Override pod selection. For targets using `podSelector`, this lets you pick a specific replica (e.g. `backend-0`). |
+
+---
+
+## `terminal ls`
+
+List available terminal targets your user has access to.
+
+```bash
+kubectl steward terminal ls [flags]
+```
+
+### Flags
+| Flag | Description |
+| :--- | :--- |
+| `-A, --all-namespaces` | List targets in all namespaces. |
+| `-n, --namespace` | List targets in a specific namespace. |
