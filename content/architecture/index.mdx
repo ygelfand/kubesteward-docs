@@ -1,4 +1,4 @@
-import { Cards, Card } from 'nextra/components'
+import { Cards } from 'nextra/components'
 
 # System Architecture
 
@@ -63,18 +63,18 @@ graph TD
 ## Core Components
 
 <Cards>
-  <Card title="Backend (Core)" href="/architecture/backend">
+  <Cards.Card title="Backend (Core)" href="/architecture/backend">
     The dual-server brain. Handles APIService requests, SQL parsing, and session recording.
-  </Card>
-  <Card title="CLI Plugin" href="/architecture/cli">
+  </Cards.Card>
+  <Cards.Card title="CLI Plugin" href="/architecture/cli">
     The `kubectl` plugin. Handles local port forwarding, TUI rendering, and authentication.
-  </Card>
-  <Card title="Frontend (UI)" href="/architecture/frontend">
+  </Cards.Card>
+  <Cards.Card title="Frontend (UI)" href="/architecture/frontend">
     React-based dashboard for live monitoring and session replay.
-  </Card>
-  <Card title="Security Model" href="/architecture/security">
+  </Cards.Card>
+  <Cards.Card title="Security Model" href="/architecture/security">
     Deep dive into Zero Trust, RBAC, and the "Safe by Default" philosophy.
-  </Card>
+  </Cards.Card>
 </Cards>
 
 ## Design Principles

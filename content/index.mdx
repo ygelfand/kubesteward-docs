@@ -1,5 +1,5 @@
-import { Hero } from '../components/Hero'
-import { Cards, Card } from 'nextra/components'
+import { Hero } from '../app/_components/Hero'
+import { Cards } from 'nextra/components'
 
 <Hero />
 
@@ -8,18 +8,18 @@ import { Cards, Card } from 'nextra/components'
 ## Key Capabilities
 
 <Cards>
-  <Card title="🔒 Zero-Trust Access" href="/installation">
+  <Cards.Card title="🔒 Zero-Trust Access" href="/installation">
     No more shared kubeconfigs. Access is granted via RBAC and ephemeral tokens.
-  </Card>
-  <Card title="📹 Granular Auditing" href="/cli/sessions">
+  </Cards.Card>
+  <Cards.Card title="📹 Granular Auditing" href="/cli/sessions">
     Record every keystroke and SQL query. Replay sessions like a movie.
-  </Card>
-  <Card title="🛡️ Policy Enforcement" href="/crds">
+  </Cards.Card>
+  <Cards.Card title="🛡️ Policy Enforcement" href="/crds">
     Define exactly where users connect and what queries they can run.
-  </Card>
-  <Card title="👀 Live Collaboration" href="/cli/sessions#sessions-join">
+  </Cards.Card>
+  <Cards.Card title="👀 Live Collaboration" href="/cli/sessions#sessions-join">
     Watch sessions in real-time. Use Human-in-the-loop policies for approval.
-  </Card>
+  </Cards.Card>
 </Cards>
 
 ## Why KubeSteward?
